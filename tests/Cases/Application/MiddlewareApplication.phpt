@@ -203,3 +203,46 @@ Toolkit::test(function (): void {
 	Assert::same('', $output);
 	Assert::equal([], Notes::fetch());
 });
+
+// Already sent headers are not sent again, changed ones replace the sent values and cookies are appended
+Toolkit::test(function (): void {
+	$callback = fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response
+		->withHeader('X-Frame-Options', 'SAMEORIGIN')
+		->withHeader('Access-Control-Allow-Origin', 'https://example.org')
+		->withHeader('Cache-Control', 'no-store')
+		->withHeader('Set-Cookie', ['sid=abc', 'lang=cs'])
+		->withHeader('X-App', ['a', 'b']);
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		/** @var list<array{string, bool}> */
+		public array $sent = [];
+
+		/**
+		 * @return list<string>
+		 */
+		protected function getSentHeaders(): array
+		{
+			return [
+				'X-Frame-Options: SAMEORIGIN',
+				'Access-Control-Allow-Origin: https://example.org',
+				'Cache-Control: no-cache',
+				'Set-Cookie: sid=abc',
+			];
+		}
+
+		protected function sendRawHeader(string $header, bool $replace): void
+		{
+			$this->sent[] = [$header, $replace];
+		}
+
+	};
+	$app->run();
+
+	Assert::same([
+		['Cache-Control: no-store', true],
+		['Set-Cookie: lang=cs', false],
+		['X-App: a', false],
+		['X-App: b', false],
+	], $app->sent);
+});
