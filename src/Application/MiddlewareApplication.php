@@ -152,7 +152,12 @@ class MiddlewareApplication extends AbstractApplication
 	protected function sendBody(ResponseInterface $response): void
 	{
 		$stream = $response->getBody();
-		$stream->rewind();
+
+		// Non-seekable stream (e.g. generated content) is sent from its current position
+		if ($stream->isSeekable()) {
+			$stream->rewind();
+		}
+
 		while (!$stream->eof()) {
 			echo $stream->read(8192);
 		}
