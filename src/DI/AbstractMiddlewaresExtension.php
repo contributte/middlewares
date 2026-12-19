@@ -129,16 +129,8 @@ abstract class AbstractMiddlewaresExtension extends CompilerExtension
 		}
 
 		// Sort by priority
-		uasort($definitions, function (array $a, array $b) {
-			$p1 = $a['priority'] ?? 10;
-			$p2 = $b['priority'] ?? 10;
-
-			if ($p1 === $p2) {
-				return 0;
-			}
-
-			return ($p1 < $p2) ? -1 : 1;
-		});
+		$priority = static fn (mixed $tag): mixed => is_array($tag) ? $tag['priority'] ?? 10 : 10;
+		uasort($definitions, static fn (mixed $a, mixed $b): int => $priority($a) <=> $priority($b));
 
 		// Obtain middleware chain builder
 		$chain = $builder->getDefinition($this->prefix('chain'));
