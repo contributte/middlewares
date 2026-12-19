@@ -3,6 +3,7 @@
 use Contributte\Middlewares\DI\MiddlewaresExtension;
 use Contributte\Middlewares\DI\NetteMiddlewaresExtension;
 use Contributte\Middlewares\IMiddleware;
+use Contributte\Middlewares\Tracy\MiddlewaresPanel;
 use Contributte\Tester\Toolkit;
 use Contributte\Tester\Utils\ContainerBuilder;
 use Contributte\Tester\Utils\Neonkit;
@@ -17,6 +18,7 @@ use Nette\Http\Request;
 use Nette\Http\RequestFactory;
 use Tester\Assert;
 use Tests\Fixtures\MutableExtension;
+use Tracy\Bar;
 
 require_once __DIR__ . '/../../bootstrap.php';
 
@@ -145,4 +147,44 @@ Toolkit::test(function (): void {
 		})->build();
 
 	Assert::same(['foo3', 'foo2', 'foo4', 'foo1'], Notes::fetch());
+});
+
+// Debug mode without Tracy
+Toolkit::test(function (): void {
+	$container = ContainerBuilder::of()
+		->withCompiler(function (Compiler $compiler): void {
+			$compiler->addExtension('http', new HttpExtension());
+			$compiler->addExtension('middleware', new MiddlewaresExtension());
+			$compiler->addConfig(Neonkit::load(<<<'NEON'
+				middleware:
+					debug: true
+					middlewares:
+						- Tests\Fixtures\PassMiddleware
+			NEON
+			));
+		})->build();
+
+	Assert::noError(fn () => $container->initialize());
+	Assert::count(1, $container->findByType(IMiddleware::class));
+});
+
+// Debug mode with Tracy, panel is added to the bar regardless of its service name
+Toolkit::test(function (): void {
+	$container = ContainerBuilder::of()
+		->withCompiler(function (Compiler $compiler): void {
+			$compiler->addExtension('http', new HttpExtension());
+			$compiler->addExtension('middleware', new MiddlewaresExtension());
+			$compiler->addConfig(Neonkit::load(<<<'NEON'
+				middleware:
+					debug: true
+					middlewares:
+						- Tests\Fixtures\PassMiddleware
+				services:
+					customBar: Tracy\Bar
+			NEON
+			));
+		})->build();
+	$container->initialize();
+
+	Assert::type(MiddlewaresPanel::class, $container->getByType(Bar::class)->getPanel(MiddlewaresPanel::class));
 });
