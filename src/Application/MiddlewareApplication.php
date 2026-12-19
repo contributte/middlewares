@@ -4,9 +4,9 @@ namespace Contributte\Middlewares\Application;
 
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
-use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Throwable;
 
 class MiddlewareApplication extends AbstractApplication
 {
@@ -26,11 +26,11 @@ class MiddlewareApplication extends AbstractApplication
 	}
 
 	/**
-	 * Send 400 Bad Request response to malformed HTTP request
+	 * Send error response without dispatching the request (e.g. 400 Bad Request to malformed HTTP request)
 	 */
-	protected function handleInvalidRequest(InvalidArgumentException $exception): ResponseInterface
+	protected function sendErrorResponse(Throwable $exception, int $code = 400): ResponseInterface
 	{
-		$response = $this->createInitialResponse()->withStatus(400);
+		$response = $this->createInitialResponse()->withStatus($code);
 
 		$this->sendStatus($response);
 		$this->sendHeaders($response);
