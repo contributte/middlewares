@@ -16,7 +16,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 /** @var Logger $logger */
 $logger = Debugger::getLogger();
-$logger->mailer = [MemoryMailer::class, 'mail'];
+$logger->mailer = MemoryMailer::mail(...);
 
 // Disabled
 Toolkit::test(function (): void {

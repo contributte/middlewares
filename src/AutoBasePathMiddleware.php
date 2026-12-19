@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares;
 
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -12,13 +13,14 @@ class AutoBasePathMiddleware implements IMiddleware
 {
 
 	// Attributes in ServerRequestInterface
-	public const ATTR_ORIGINAL_PATH = 'contributte.original.path';
-	public const ATTR_BASE_PATH = 'contributte.base.path';
-	public const ATTR_PATH = 'contributte.path';
+	public const string ATTR_ORIGINAL_PATH = 'contributte.original.path';
+	public const string ATTR_BASE_PATH = 'contributte.base.path';
+	public const string ATTR_PATH = 'contributte.path';
 
 	/**
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $psr7Request, ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		$uri = $psr7Request->getUri();

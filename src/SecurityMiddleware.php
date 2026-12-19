@@ -3,6 +3,7 @@
 namespace Contributte\Middlewares;
 
 use Contributte\Middlewares\Security\IAuthenticator;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -10,7 +11,7 @@ class SecurityMiddleware implements IMiddleware
 {
 
 	// Attributes in ServerRequestInterface
-	public const ATTR_IDENTITY = 'contributte.identity';
+	public const string ATTR_IDENTITY = 'contributte.identity';
 
 	public function __construct(
 		private readonly IAuthenticator $authenticator,
@@ -36,6 +37,7 @@ class SecurityMiddleware implements IMiddleware
 	 *
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $psr7Request, ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		$identity = $this->authenticator->authenticate($psr7Request);

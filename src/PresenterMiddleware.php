@@ -16,6 +16,7 @@ use Nette\Application\Response as ApplicationResponse;
 use Nette\Application\Responses\ForwardResponse;
 use Nette\Application\UI\Presenter;
 use Nette\Routing\Router;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -26,7 +27,7 @@ class PresenterMiddleware implements IMiddleware
 	/**
 	 * Method of forwarded requests, ApplicationRequest::FORWARD is deprecated and ApplicationRequest::Forward requires nette/application 3.3+
 	 */
-	private const FORWARD_METHOD = 'FORWARD';
+	private const string FORWARD_METHOD = 'FORWARD';
 
 	public static int $maxLoop = 20;
 
@@ -163,6 +164,7 @@ class PresenterMiddleware implements IMiddleware
 	 *
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(Psr7ServerRequest|ServerRequestInterface $psr7Request, Psr7Response|ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		if (!($psr7Request instanceof Psr7ServerRequest)) {

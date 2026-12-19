@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares\Security;
 
+use Override;
 use Psr\Http\Message\ServerRequestInterface;
 
 class DebugAuthenticator implements IAuthenticator
@@ -13,6 +14,7 @@ class DebugAuthenticator implements IAuthenticator
 	{
 	}
 
+	#[Override]
 	public function authenticate(ServerRequestInterface $request): mixed
 	{
 		return $this->identity;

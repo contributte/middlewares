@@ -4,6 +4,7 @@ namespace Contributte\Middlewares;
 
 use Contributte\Middlewares\Exception\InvalidStateException;
 use Contributte\Middlewares\Utils\ChainBuilder;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -33,6 +34,7 @@ class BuilderMiddleware implements IMiddleware
 	/**
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $psr7Request, ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		// Create chain of middlewares

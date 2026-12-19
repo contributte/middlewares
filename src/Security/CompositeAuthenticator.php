@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares\Security;
 
+use Override;
 use Psr\Http\Message\ServerRequestInterface;
 
 class CompositeAuthenticator implements IAuthenticator
@@ -15,6 +16,7 @@ class CompositeAuthenticator implements IAuthenticator
 		$this->authenticators[] = $authenticator;
 	}
 
+	#[Override]
 	public function authenticate(ServerRequestInterface $request): mixed
 	{
 		foreach ($this->authenticators as $authenticator) {

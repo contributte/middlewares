@@ -4,6 +4,7 @@ namespace Contributte\Middlewares\Application;
 
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -11,15 +12,17 @@ use Throwable;
 class MiddlewareApplication extends AbstractApplication
 {
 
-	private const UNIQUE_HEADERS = [
+	private const array UNIQUE_HEADERS = [
 		'content-type',
 	];
 
+	#[Override]
 	protected function createInitialRequest(): ServerRequestInterface
 	{
 		return Psr7ServerRequestFactory::fromGlobal();
 	}
 
+	#[Override]
 	protected function createInitialResponse(): ResponseInterface
 	{
 		return Psr7ResponseFactory::fromGlobal();
@@ -28,6 +31,7 @@ class MiddlewareApplication extends AbstractApplication
 	/**
 	 * Send error response without dispatching the request (e.g. 400 Bad Request to malformed HTTP request)
 	 */
+	#[Override]
 	protected function catch(Throwable $exception, int $code = 400): ResponseInterface
 	{
 		$response = $this->createInitialResponse()->withStatus($code);
@@ -39,6 +43,7 @@ class MiddlewareApplication extends AbstractApplication
 		return $response;
 	}
 
+	#[Override]
 	protected function finalize(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
 		$this->sendStatus($response);

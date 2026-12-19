@@ -5,6 +5,7 @@ namespace Contributte\Middlewares\Tracy;
 use Contributte\Middlewares\Exception\InvalidStateException;
 use Contributte\Middlewares\Utils\ChainBuilder;
 use Contributte\Middlewares\Utils\Lambda;
+use Override;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -13,6 +14,7 @@ class DebugChainBuilder extends ChainBuilder
 
 	private int $usedCount = 0;
 
+	#[Override]
 	public function create(): callable
 	{
 		if ($this->middlewares === []) {
