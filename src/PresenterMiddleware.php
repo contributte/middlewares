@@ -23,6 +23,11 @@ use Throwable;
 class PresenterMiddleware implements IMiddleware
 {
 
+	/**
+	 * Method of forwarded requests, ApplicationRequest::FORWARD is deprecated and ApplicationRequest::Forward requires nette/application 3.3+
+	 */
+	private const FORWARD_METHOD = 'FORWARD';
+
 	public static int $maxLoop = 20;
 
 	protected IPresenterFactory $presenterFactory;
@@ -76,7 +81,7 @@ class PresenterMiddleware implements IMiddleware
 
 		$this->requests[] = $request;
 
-		if (!$request->isMethod($request::FORWARD) && strcasecmp($request->getPresenterName(), (string) $this->errorPresenter) !== 0) {
+		if (!$request->isMethod(self::FORWARD_METHOD) && strcasecmp($request->getPresenterName(), (string) $this->errorPresenter) !== 0) {
 			throw new BadRequestException('Invalid request. Presenter is not achievable.');
 		}
 
@@ -119,7 +124,7 @@ class PresenterMiddleware implements IMiddleware
 			}
 		}
 
-		return $this->processRequest(new ApplicationRequest($errorPresenter, ApplicationRequest::FORWARD, $args));
+		return $this->processRequest(new ApplicationRequest($errorPresenter, self::FORWARD_METHOD, $args));
 	}
 
 	/**
@@ -151,7 +156,7 @@ class PresenterMiddleware implements IMiddleware
 			$presenter,
 			$netteRequest->getMethod(),
 			$parameters,
-			$netteRequest->getPost(), // @phpstan-ignore-line
+			$netteRequest->getPost(),
 			$netteRequest->getFiles()
 		);
 	}
