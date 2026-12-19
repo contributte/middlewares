@@ -101,7 +101,8 @@ Toolkit::test(function (): void {
 		Notes::add('CALLED');
 	});
 
-	$app->run();
+	$response = $app->run();
+	Assert::same(500, $response->getStatusCode());
 	Assert::equal(['CALLED'], Notes::fetch());
 });
 
