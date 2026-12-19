@@ -105,3 +105,42 @@ Toolkit::test(function (): void {
 		Assert::equal(401, $response->getStatusCode(), $case);
 	}
 });
+
+// Unknown users and users with unsecured password verify a password hash too, so they cannot be told apart by response time
+Toolkit::test(function (): void {
+	$createMiddleware = fn (): BasicAuthMiddleware => new class extends BasicAuthMiddleware {
+
+		/** @var list<string> */
+		public array $verified = [];
+
+		protected function verifyPassword(string $password, string $hash): bool
+		{
+			$this->verified[] = $hash;
+
+			return parent::verifyPassword($password, $hash);
+		}
+
+	};
+
+	$hash = password_hash('secret', PASSWORD_BCRYPT, ['cost' => 4]);
+
+	foreach (['hashed' => 'secret', 'plain' => 'plain', 'unknown' => 'secret'] as $user => $password) {
+		$middleware = $createMiddleware()
+			->addUser('plain', 'plain', true)
+			->addUser('hashed', $hash);
+		process($middleware, createRequest(basic($user, $password)));
+		Assert::same([$hash], $middleware->verified, $user);
+	}
+
+	// Without users with hashed password, no hash is verified for anyone
+	foreach (['plain', 'unknown'] as $user) {
+		$middleware = $createMiddleware()->addUser('plain', 'plain', true);
+		Assert::same(200, process($middleware, createRequest(basic('plain', 'plain')))->getStatusCode());
+		process($middleware, createRequest(basic($user, 'wrong')));
+		Assert::same([], $middleware->verified, $user);
+	}
+
+	// Unknown user is rejected even with password of the reference user
+	$middleware = $createMiddleware()->addUser('hashed', $hash);
+	Assert::same(401, process($middleware, createRequest(basic('unknown', 'secret')))->getStatusCode());
+});
