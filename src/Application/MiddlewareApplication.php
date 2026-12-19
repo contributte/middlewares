@@ -4,6 +4,7 @@ namespace Contributte\Middlewares\Application;
 
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -22,6 +23,20 @@ class MiddlewareApplication extends AbstractApplication
 	protected function createInitialResponse(): ResponseInterface
 	{
 		return Psr7ResponseFactory::fromGlobal();
+	}
+
+	/**
+	 * Send 400 Bad Request response to malformed HTTP request
+	 */
+	protected function handleInvalidRequest(InvalidArgumentException $exception): ResponseInterface
+	{
+		$response = $this->createInitialResponse()->withStatus(400);
+
+		$this->sendStatus($response);
+		$this->sendHeaders($response);
+		$this->sendBody($response);
+
+		return $response;
 	}
 
 	protected function finalize(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface

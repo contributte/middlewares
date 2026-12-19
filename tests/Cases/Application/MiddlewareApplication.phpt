@@ -178,3 +178,28 @@ Toolkit::test(function (): void {
 	Assert::equal('OK', (string) $app->run()->getBody());
 	Assert::equal(['STARTUP1', 'STARTUP2', '1', 'STARTUP3', '2'], Notes::fetch());
 });
+
+// Malformed request is rejected with bad request response without invoking the chain
+Toolkit::test(function (): void {
+	$callback = function (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+		Notes::add('touched');
+
+		return $response;
+	};
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		protected function createInitialRequest(): ServerRequestInterface
+		{
+			throw new InvalidArgumentException('"a" is not valid header value.');
+		}
+
+	};
+	ob_start();
+	$response = $app->run();
+	$output = ob_get_clean();
+
+	Assert::same(400, $response->getStatusCode());
+	Assert::same('', $output);
+	Assert::equal([], Notes::fetch());
+});

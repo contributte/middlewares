@@ -4,6 +4,7 @@ namespace Contributte\Middlewares\Application;
 
 use Contributte\Middlewares\Exception\InvalidStateException;
 use Contributte\Middlewares\IMiddleware;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
@@ -45,8 +46,13 @@ abstract class AbstractApplication implements IApplication
 	 */
 	public function run(): ResponseInterface
 	{
-		// Create initial request (PSR7!)
-		$request = $this->createInitialRequest();
+		try {
+			// Create initial request (PSR7!)
+			$request = $this->createInitialRequest();
+		} catch (InvalidArgumentException $e) {
+			// Malformed HTTP request (e.g. invalid header name or value) cannot be represented as PSR7 request
+			return $this->handleInvalidRequest($e);
+		}
 
 		return $this->runWith($request);
 	}
@@ -115,6 +121,16 @@ abstract class AbstractApplication implements IApplication
 	abstract protected function createInitialResponse(): ResponseInterface;
 
 	abstract protected function finalize(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface;
+
+	/**
+	 * Handle HTTP request, which cannot be represented as PSR7 request (e.g. invalid header name or value)
+	 *
+	 * The middleware chain and its listeners are not invoked, because there is no request to pass to them.
+	 */
+	protected function handleInvalidRequest(InvalidArgumentException $exception): ResponseInterface
+	{
+		throw $exception;
+	}
 
 	/**
 	 * @param callable[] $handlers
