@@ -52,3 +52,33 @@ Toolkit::test(function (): void {
 		'END',
 	], Notes::fetch());
 });
+
+// Inner middleware can end processing (e.g. failed authentication)
+Toolkit::test(function (): void {
+	$middleware = new BuilderMiddleware();
+	$middleware->add(fn (ServerRequestInterface $req, ResponseInterface $res, callable $next): ResponseInterface => $next($req->withAttribute('foo', 'bar'), $res));
+	$middleware->add(fn (ServerRequestInterface $req, ResponseInterface $res, callable $next): ResponseInterface => $res->withStatus(401));
+
+	$response = $middleware(Psr7ServerRequestFactory::fromSuperGlobal(), Psr7ResponseFactory::fromGlobal(), function (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface {
+		Notes::add('END');
+
+		return $res->withStatus(200);
+	});
+
+	Assert::same(401, $response->getStatusCode());
+	Assert::same([], Notes::fetch());
+});
+
+// Request modified by inner middlewares is passed to next middleware
+Toolkit::test(function (): void {
+	$middleware = new BuilderMiddleware();
+	$middleware->add(fn (ServerRequestInterface $req, ResponseInterface $res, callable $next): ResponseInterface => $next($req->withAttribute('foo', 'bar'), $res));
+
+	$middleware(Psr7ServerRequestFactory::fromSuperGlobal(), Psr7ResponseFactory::fromGlobal(), function (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface {
+		Notes::add($req->getAttribute('foo'));
+
+		return $res;
+	});
+
+	Assert::same(['bar'], Notes::fetch());
+});

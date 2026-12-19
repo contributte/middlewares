@@ -14,14 +14,17 @@ class DebugChainBuilder extends ChainBuilder
 
 	private int $usedCount = 0;
 
+	/**
+	 * @param callable|null $leaf called at the end of the chain
+	 */
 	#[Override]
-	public function create(): callable
+	public function create(?callable $leaf = null): callable
 	{
 		if ($this->middlewares === []) {
 			throw new InvalidStateException('At least one middleware is needed');
 		}
 
-		$next = Lambda::leaf();
+		$next = $leaf ?? Lambda::leaf();
 
 		$middlewares = $this->middlewares;
 		while ($middleware = array_pop($middlewares)) {
