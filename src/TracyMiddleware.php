@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares;
 
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tracy\Debugger;
@@ -59,6 +60,7 @@ class TracyMiddleware implements IMiddleware
 	 *
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $psr7Request, ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		if ($this->enable === true) {

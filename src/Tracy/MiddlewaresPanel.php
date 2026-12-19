@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares\Tracy;
 
+use Override;
 use Tracy\IBarPanel;
 
 class MiddlewaresPanel implements IBarPanel
@@ -13,6 +14,7 @@ class MiddlewaresPanel implements IBarPanel
 	{
 	}
 
+	#[Override]
 	public function getTab(): string
 	{
 		$usedCount = $this->chainBuilder->getUsedCount();
@@ -27,6 +29,7 @@ class MiddlewaresPanel implements IBarPanel
 		return (string) ob_get_clean();
 	}
 
+	#[Override]
 	public function getPanel(): string
 	{
 		$usedCount = $this->chainBuilder->getUsedCount();

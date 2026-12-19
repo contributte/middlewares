@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares;
 
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -18,6 +19,7 @@ class LoggingMiddleware implements IMiddleware
 	/**
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, callable $next): ResponseInterface
 	{
 		$this->logger->info(sprintf('Requested url: %s', $request->getUri()->withUserInfo('', null)));

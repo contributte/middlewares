@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares;
 
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -11,6 +12,7 @@ class EnforceHttpsMiddleware implements IMiddleware
 	/**
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, callable $next): ResponseInterface
 	{
 		if (strtolower($request->getUri()->getScheme()) !== 'https') {

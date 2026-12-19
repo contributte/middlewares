@@ -7,14 +7,14 @@ use Contributte\Middlewares\Utils\Lambda;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
-final class CompositeMiddleware implements IMiddleware
+final readonly class CompositeMiddleware implements IMiddleware
 {
 
 	/**
 	 * @param IMiddleware[] $inner
 	 */
 	public function __construct(
-		private readonly array $inner,
+		private array $inner,
 	)
 	{
 	}

@@ -12,6 +12,7 @@ use Nette\DI\Definitions\Statement;
 use Nette\PhpGenerator\ClassType;
 use Nette\Schema\Expect;
 use Nette\Schema\Schema;
+use Override;
 use stdClass;
 
 /**
@@ -20,8 +21,9 @@ use stdClass;
 abstract class AbstractMiddlewaresExtension extends CompilerExtension
 {
 
-	public const MIDDLEWARE_TAG = 'middleware';
+	public const string MIDDLEWARE_TAG = 'middleware';
 
+	#[Override]
 	public function getConfigSchema(): Schema
 	{
 		return Expect::structure([
@@ -32,6 +34,7 @@ abstract class AbstractMiddlewaresExtension extends CompilerExtension
 		]);
 	}
 
+	#[Override]
 	public function loadConfiguration(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -51,6 +54,7 @@ abstract class AbstractMiddlewaresExtension extends CompilerExtension
 		}
 	}
 
+	#[Override]
 	public function beforeCompile(): void
 	{
 		$builder = $this->getContainerBuilder();
@@ -73,6 +77,7 @@ abstract class AbstractMiddlewaresExtension extends CompilerExtension
 		throw new InvalidStateException('There must be at least one middleware registered or added by tag.');
 	}
 
+	#[Override]
 	public function afterCompile(ClassType $class): void
 	{
 		$config = $this->getConfig();

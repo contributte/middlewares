@@ -21,7 +21,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 /** @var Logger $logger */
 $logger = Debugger::getLogger();
-$logger->mailer = [MemoryMailer::class, 'mail'];
+$logger->mailer = MemoryMailer::mail(...);
 
 Toolkit::test(function (): void {
 	$middleware = TracyMiddleware::factory(true);

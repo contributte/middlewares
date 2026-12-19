@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares;
 
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -20,6 +21,7 @@ class BasePathMiddleware implements IMiddleware
 	 *
 	 * @param callable(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface $next
 	 */
+	#[Override]
 	public function __invoke(ServerRequestInterface $psr7Request, ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		$uri = $psr7Request->getUri();

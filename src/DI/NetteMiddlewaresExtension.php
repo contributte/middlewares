@@ -7,6 +7,7 @@ use Nette\DI\Definitions\Statement;
 use Nette\DI\ServiceCreationException;
 use Nette\Http\Request;
 use Nette\Http\Response;
+use Override;
 
 class NetteMiddlewaresExtension extends AbstractMiddlewaresExtension
 {
@@ -14,6 +15,7 @@ class NetteMiddlewaresExtension extends AbstractMiddlewaresExtension
 	/**
 	 * Register middlewares in nette mode
 	 */
+	#[Override]
 	public function loadConfiguration(): void
 	{
 		parent::loadConfiguration();

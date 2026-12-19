@@ -5,6 +5,7 @@ namespace Contributte\Middlewares\Application;
 use Contributte\Middlewares\Exception\InvalidStateException;
 use Contributte\Middlewares\IMiddleware;
 use InvalidArgumentException;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
@@ -13,10 +14,10 @@ use Throwable;
 abstract class AbstractApplication implements IApplication
 {
 
-	public const LISTENER_STARTUP = 'startup';
-	public const LISTENER_REQUEST = 'request';
-	public const LISTENER_ERROR = 'error';
-	public const LISTENER_RESPONSE = 'response';
+	public const string LISTENER_STARTUP = 'startup';
+	public const string LISTENER_REQUEST = 'request';
+	public const string LISTENER_ERROR = 'error';
+	public const string LISTENER_RESPONSE = 'response';
 
 	/** @var callable|IMiddleware */
 	private $chain;
@@ -44,6 +45,7 @@ abstract class AbstractApplication implements IApplication
 	/**
 	 * Dispatch application in middleware cycle!
 	 */
+	#[Override]
 	public function run(): ResponseInterface
 	{
 		try {
@@ -60,6 +62,7 @@ abstract class AbstractApplication implements IApplication
 	/**
 	 * Dispatch application in middleware cycle!
 	 */
+	#[Override]
 	public function runWith(ServerRequestInterface $request): ResponseInterface
 	{
 		// Trigger event!

@@ -20,10 +20,10 @@ class PresenterFactory implements IPresenterFactory
 	public function __construct(array $closures)
 	{
 		foreach ($closures as $name => $closure) {
-			$this->presenters[$name] = new class($closure) implements IPresenter {
+			$this->presenters[$name] = new readonly class($closure) implements IPresenter {
 
 				public function __construct(
-					private readonly Closure $closure,
+					private Closure $closure,
 				)
 				{
 				}

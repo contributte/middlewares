@@ -7,6 +7,7 @@ use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Nette\Http\IRequest;
 use Nette\Http\IResponse;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -27,6 +28,7 @@ class NetteMiddlewareApplication extends MiddlewareApplication
 		$this->httpResponse = $httpResponse;
 	}
 
+	#[Override]
 	protected function createInitialRequest(): ServerRequestInterface
 	{
 		if ($this->httpRequest !== null) {
@@ -36,6 +38,7 @@ class NetteMiddlewareApplication extends MiddlewareApplication
 		return Psr7ServerRequestFactory::fromGlobal();
 	}
 
+	#[Override]
 	protected function createInitialResponse(): ResponseInterface
 	{
 		if ($this->httpResponse !== null) {
@@ -45,6 +48,7 @@ class NetteMiddlewareApplication extends MiddlewareApplication
 		return Psr7ResponseFactory::fromGlobal();
 	}
 
+	#[Override]
 	protected function finalize(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
 		// Act only if it's our Psr7Response and only if there is a valid {Nette\Http, Nette\Application} Response
