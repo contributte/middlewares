@@ -21,7 +21,8 @@ class CompositeAuthenticator implements IAuthenticator
 	{
 		foreach ($this->authenticators as $authenticator) {
 			$identity = $authenticator->authenticate($request);
-			if ($identity !== null) {
+			// Any falsy value (e.g. null, false or []) means no identity, try next authenticator
+			if ((bool) $identity) {
 				return $identity;
 			}
 		}

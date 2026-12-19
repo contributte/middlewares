@@ -22,3 +22,14 @@ Toolkit::test(function (): void {
 
 	Assert::false($composite->authenticate(Psr7ServerRequest::fromGlobals()));
 });
+
+// Falsy identities fall through to the next authenticator
+Toolkit::test(function (): void {
+	foreach ([null, false, '', 0, []] as $identity) {
+		$composite = new CompositeAuthenticator();
+		$composite->addAuthenticator(new DebugAuthenticator($identity));
+		$composite->addAuthenticator(new DebugAuthenticator('FOOBAR'));
+
+		Assert::equal('FOOBAR', $composite->authenticate(Psr7ServerRequest::fromGlobals()));
+	}
+});

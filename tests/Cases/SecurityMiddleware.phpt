@@ -36,3 +36,19 @@ Toolkit::test(function (): void {
 
 	Assert::equal([], Notes::fetch());
 });
+
+// Falsy identities (e.g. empty result of a lookup) are not authenticated
+Toolkit::test(function (): void {
+	foreach ([null, false, '', 0, []] as $identity) {
+		$middleware = new SecurityMiddleware(new DebugAuthenticator($identity));
+		$response = $middleware(Psr7ServerRequestFactory::fromSuperGlobal(), Psr7ResponseFactory::fromGlobal(), function (ServerRequestInterface $psr7Request, ResponseInterface $psr7Response): ResponseInterface {
+			Notes::add('CALLED');
+
+			return $psr7Response;
+		});
+
+		Assert::same(401, $response->getStatusCode());
+	}
+
+	Assert::equal([], Notes::fetch());
+});

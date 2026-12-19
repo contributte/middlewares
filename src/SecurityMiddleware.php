@@ -43,8 +43,8 @@ class SecurityMiddleware implements IMiddleware
 		$identity = $this->authenticator->authenticate($psr7Request);
 
 		// If we have a identity, then go to next middlewares,
-		// otherwise stop and return current response
-		if ($identity === null || $identity === false) {
+		// otherwise stop and return current response (any falsy value, e.g. null, false or [], means no identity)
+		if (!(bool) $identity) {
 			return $this->denied($psr7Request, $psr7Response);
 		}
 
