@@ -51,7 +51,7 @@ abstract class AbstractApplication implements IApplication
 			$request = $this->createInitialRequest();
 		} catch (InvalidArgumentException $e) {
 			// Malformed HTTP request (e.g. invalid header name or value) cannot be represented as PSR7 request
-			return $this->sendErrorResponse($e);
+			return $this->catch($e);
 		}
 
 		return $this->runWith($request);
@@ -128,7 +128,7 @@ abstract class AbstractApplication implements IApplication
 	 * The middleware chain and its listeners are not invoked, because there is no request to pass to them.
 	 * The exception is rethrown by default, because the application does not know how to send the response.
 	 */
-	protected function sendErrorResponse(Throwable $exception, int $code = 400): ResponseInterface
+	protected function catch(Throwable $exception, int $code = 400): ResponseInterface
 	{
 		throw $exception;
 	}

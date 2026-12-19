@@ -28,7 +28,7 @@ class MiddlewareApplication extends AbstractApplication
 	/**
 	 * Send error response without dispatching the request (e.g. 400 Bad Request to malformed HTTP request)
 	 */
-	protected function sendErrorResponse(Throwable $exception, int $code = 400): ResponseInterface
+	protected function catch(Throwable $exception, int $code = 400): ResponseInterface
 	{
 		$response = $this->createInitialResponse()->withStatus($code);
 
