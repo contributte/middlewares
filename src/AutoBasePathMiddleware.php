@@ -24,10 +24,13 @@ class AutoBasePathMiddleware implements IMiddleware
 	public function __invoke(ServerRequestInterface $psr7Request, ResponseInterface $psr7Response, callable $next): ResponseInterface
 	{
 		$uri = $psr7Request->getUri();
-		$basePath = $uri->getPath();
+
+		// Path is percent-encoded, but SCRIPT_NAME is not (e.g. "/my%20app/" vs. "/my app/"), encoded slash stays encoded
+		$path = rawurldecode(str_ireplace('%2F', '%252F', $uri->getPath()));
+		$basePath = $path;
 
 		// Base-path auto detection (inspired in @nette/routing)
-		$lpath = strtolower($uri->getPath());
+		$lpath = strtolower($path);
 		$serverParams = $psr7Request->getServerParams();
 
 		$script = isset($serverParams['SCRIPT_NAME']) ? strtolower($serverParams['SCRIPT_NAME']) : '';
@@ -47,8 +50,9 @@ class AutoBasePathMiddleware implements IMiddleware
 		// Try replace path or just use slash (/)
 		$pos = strrpos($basePath, '/');
 		if ($pos !== false) {
-			// Cut base path by last slash (/)
-			$basePath = substr($basePath, 0, $pos + 1);
+			// Cut base path by last slash (/) and map it back to the same number of encoded path segments
+			$segments = substr_count(substr($basePath, 0, $pos + 1), '/');
+			$basePath = implode('/', array_slice(explode('/', $uri->getPath()), 0, $segments)) . '/';
 			// Drop part of path (basePath)
 			$newPath = substr($uri->getPath(), strlen($basePath));
 		} else {

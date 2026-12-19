@@ -52,6 +52,9 @@ final class AutoBasePathMiddlewareTest extends TestCase
 			['/foo/bar/invalid', '/bar/bar/index.php', '/', '/foo/bar/invalid'],
 			['/', '/', '/', '/'],
 			['', '', '', '/'],
+			['/my%20app/users', '/my app/index.php', '/my%20app/', '/users'],
+			['/J%C3%B6rg/api/users', '/Jörg/api/index.php', '/J%C3%B6rg/api/', '/users'],
+			['/foo%2Fbar/users', '/foo/index.php', '/', '/foo%2Fbar/users'],
 		];
 	}
 
