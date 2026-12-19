@@ -203,3 +203,139 @@ Toolkit::test(function (): void {
 	Assert::same('', $output);
 	Assert::equal([], Notes::fetch());
 });
+
+// Only new values are appended, the same cookie is sent as many times as it is set
+Toolkit::test(function (): void {
+	$callback = fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response
+		->withHeader('Vary', ['Accept', 'Origin'])
+		->withHeader('Content-Type', 'application/json')
+		->withHeader('Set-Cookie', ['sid=abc', 'sid=abc']);
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		/** @var list<array{string, bool}> */
+		public array $sent = [];
+
+		/**
+		 * @return list<string>
+		 */
+		protected function getSentHeaders(): array
+		{
+			return ['vary: Origin', 'Set-Cookie: sid=abc'];
+		}
+
+		protected function sendRawHeader(string $header, bool $replace): void
+		{
+			$this->sent[] = [$header, $replace];
+		}
+
+	};
+	$app->run();
+
+	Assert::same([
+		['Vary: Accept', false],
+		['Content-Type: application/json', true],
+		['Set-Cookie: sid=abc', false],
+	], $app->sent);
+});
+
+// Sent headers are compared by name regardless of case, only values which have not been sent yet are appended
+Toolkit::test(function (): void {
+	$cases = [
+		[['x-app: a', 'X-App: b'], ['a', 'b'], []],
+		[['X-App: a', 'X-App: b'], ['b', 'a'], []],
+		// Nette returns only the last value of a header, the others must not be lost
+		[['X-App: a', 'X-App: b'], ['b'], []],
+		[['X-App: a'], ['b'], [['X-App: b', false]]],
+		[['X-App: a'], ['a', 'a'], [['X-App: a', false]]],
+		[['X-App: a'], ['a', 'b'], [['X-App: b', false]]],
+		[['X-App: http://a:80/'], ['http://a:80/'], []],
+		[['X-App:'], [''], []],
+		[['X-App-Name: a'], ['a'], [['X-App: a', false]]],
+	];
+
+	foreach ($cases as [$sentHeaders, $values, $expected]) {
+		$app = new class ($sentHeaders, fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response->withHeader('X-App', $values)) extends MiddlewareApplication {
+
+			/** @var list<array{string, bool}> */
+			public array $sent = [];
+
+			/**
+			 * @param list<string> $sentHeaders
+			 */
+			public function __construct(
+				private readonly array $sentHeaders,
+				callable $chain,
+			)
+			{
+				parent::__construct($chain);
+			}
+
+			/**
+			 * @return list<string>
+			 */
+			protected function getSentHeaders(): array
+			{
+				return $this->sentHeaders;
+			}
+
+			protected function sendRawHeader(string $header, bool $replace): void
+			{
+				$this->sent[] = [$header, $replace];
+			}
+
+		};
+		$app->run();
+
+		Assert::same($expected, $app->sent);
+	}
+});
+
+// Already sent headers are not sent again, new values are appended or replace the sent one of headers with a single value
+Toolkit::test(function (): void {
+	$callback = fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response
+		->withHeader('X-Frame-Options', 'SAMEORIGIN')
+		->withHeader('Access-Control-Allow-Origin', 'https://example.org')
+		->withHeader('Cache-Control', 'no-store')
+		->withHeader('Set-Cookie', ['sid=abc', 'lang=cs'])
+		->withHeader('X-App', ['a', 'b'])
+		->withHeader('Vary', 'Origin')
+		->withHeader('Content-Type', ['text/plain', 'application/json']);
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		/** @var list<array{string, bool}> */
+		public array $sent = [];
+
+		/**
+		 * @return list<string>
+		 */
+		protected function getSentHeaders(): array
+		{
+			return [
+				'X-Frame-Options: SAMEORIGIN',
+				'Access-Control-Allow-Origin: https://example.org',
+				'Cache-Control: no-cache',
+				'Set-Cookie: sid=abc',
+				'Vary: Cookie',
+			];
+		}
+
+		protected function sendRawHeader(string $header, bool $replace): void
+		{
+			$this->sent[] = [$header, $replace];
+		}
+
+	};
+	$app->run();
+
+	Assert::same([
+		['Cache-Control: no-store', true],
+		['Set-Cookie: lang=cs', false],
+		['X-App: a', false],
+		['X-App: b', false],
+		['Vary: Origin', false],
+		['Content-Type: text/plain', true],
+		['Content-Type: application/json', true],
+	], $app->sent);
+});
