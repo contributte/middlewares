@@ -5,8 +5,10 @@ use Contributte\Psr7\Psr7Response;
 use Contributte\Tester\Toolkit;
 use Contributte\Tester\Utils\Notes;
 use Nette\Application\Responses\TextResponse;
+use Nette\Http\Request;
 use Nette\Http\RequestFactory;
 use Nette\Http\Response;
+use Nette\Http\UrlScript;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tester\Assert;
@@ -66,4 +68,24 @@ Toolkit::test(function (): void {
 		$app = new NetteMiddlewareApplication($callback);
 		$app->run();
 	}, RuntimeException::class);
+});
+
+// Malformed request is rejected with bad request response without invoking the chain
+Toolkit::test(function (): void {
+	$callback = function (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface {
+		Notes::add('touched');
+
+		return $response;
+	};
+
+	$app = new NetteMiddlewareApplication($callback);
+	$app->setHttpRequest(new Request(new UrlScript('http://localhost/'), headers: ['X-Test' => "a\x7Fb"]));
+	$app->setHttpResponse(new Response());
+	ob_start();
+	$response = $app->run();
+	$output = ob_get_clean();
+
+	Assert::same(400, $response->getStatusCode());
+	Assert::same('', $output);
+	Assert::equal([], Notes::fetch());
 });

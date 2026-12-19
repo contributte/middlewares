@@ -6,6 +6,7 @@ use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Throwable;
 
 class MiddlewareApplication extends AbstractApplication
 {
@@ -22,6 +23,20 @@ class MiddlewareApplication extends AbstractApplication
 	protected function createInitialResponse(): ResponseInterface
 	{
 		return Psr7ResponseFactory::fromGlobal();
+	}
+
+	/**
+	 * Send error response without dispatching the request (e.g. 400 Bad Request to malformed HTTP request)
+	 */
+	protected function catch(Throwable $exception, int $code = 400): ResponseInterface
+	{
+		$response = $this->createInitialResponse()->withStatus($code);
+
+		$this->sendStatus($response);
+		$this->sendHeaders($response);
+		$this->sendBody($response);
+
+		return $response;
 	}
 
 	protected function finalize(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
