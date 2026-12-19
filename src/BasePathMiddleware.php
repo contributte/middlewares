@@ -13,7 +13,8 @@ class BasePathMiddleware implements IMiddleware
 
 	public function __construct(string $basePath)
 	{
-		$this->basePath = '/' . ltrim($basePath, '/');
+		// Normalize to "/foo/bar" (without trailing slash), "/" for the root
+		$this->basePath = '/' . trim($basePath, '/');
 	}
 
 	/**
@@ -26,11 +27,13 @@ class BasePathMiddleware implements IMiddleware
 	{
 		$uri = $psr7Request->getUri();
 
-		// Does URL path start with given base path?
+		$path = $uri->getPath();
+
+		// Does URL path start with given base path (whole segments only, "/api" must not match "/apiadmin")?
 		// Otherwise skip to next middleware
-		if (str_starts_with($uri->getPath(), $this->basePath)) {
-			$newPath = '/' . substr($uri->getPath(), strlen($this->basePath));
-			$psr7Request = $psr7Request->withUri($uri->withPath($newPath));
+		if ($this->basePath !== '/' && ($path === $this->basePath || str_starts_with($path, $this->basePath . '/'))) {
+			$newPath = substr($path, strlen($this->basePath));
+			$psr7Request = $psr7Request->withUri($uri->withPath($newPath === '' ? '/' : $newPath));
 		}
 
 		// Pass to next middleware
