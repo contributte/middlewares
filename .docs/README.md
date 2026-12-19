@@ -259,12 +259,16 @@ middleware:
 
 #### `MethodOverrideMiddleware`
 
-This middleware overrides HTTP method using `X-HTTP-Method-Override` header. A typical use case would be when your API is behind some proxy/VPN which only allows some HTTP methods, for example only `GET` and `POST`. Sending header `X-HTTP-Method-Override: PUT` will change the request method to `PUT`.
+This middleware overrides HTTP method using `X-HTTP-Method-Override` header. A typical use case would be when your API is behind some proxy/VPN which only allows some HTTP methods, for example only `GET` and `POST`. Sending header `X-HTTP-Method-Override: PUT` with a `POST` request will change the request method to `PUT`.
+
+Only `POST` requests are overridden, and only to `PUT`, `PATCH` or `DELETE` by default. Other methods are rejected with `400 Bad Request`. Allowed methods can be changed in the constructor.
 
 ```neon
 middleware:
 	middlewares:
 		- Contributte\Middlewares\MethodOverrideMiddleware
+		# or with custom allowed methods
+		- Contributte\Middlewares\MethodOverrideMiddleware(['PUT', 'PATCH', 'DELETE', 'PROPFIND'])
 ```
 
 #### `PresenterMiddleware`
