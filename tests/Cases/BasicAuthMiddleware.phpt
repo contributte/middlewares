@@ -144,3 +144,40 @@ Toolkit::test(function (): void {
 	$middleware = $createMiddleware()->addUser('hashed', $hash);
 	Assert::same(401, process($middleware, createRequest(basic('unknown', 'secret')))->getStatusCode());
 });
+
+// Authentication scheme is case-insensitive, but must be separated from credentials
+Toolkit::test(function (): void {
+	$middleware = (new BasicAuthMiddleware())->addUser('foo', 'bar', true);
+	$credentials = base64_encode('foo:bar');
+
+	foreach (['basic ' . $credentials => 200, 'BASIC  ' . $credentials => 200, 'Basic' . $credentials => 401, 'BasicX ' . $credentials => 401] as $header => $status) {
+		Assert::same($status, process($middleware, createRequest($header))->getStatusCode(), $header);
+	}
+
+	Notes::fetch();
+});
+
+// Password can be empty or contain colons, malformed credentials are rejected
+Toolkit::test(function (): void {
+	$middleware = (new BasicAuthMiddleware())
+		->addUser('foo', 'b:r:', true)
+		->addUser('empty', '', true);
+
+	$headers = [
+		basic('foo', 'b:r:') => 200,
+		basic('empty', '') => 200,
+		"Basic\t" . base64_encode('foo:b:r:') => 200,
+		'Basic ' . base64_encode('foo:b:r:') . ' x' => 401,
+		'Basic ' . base64_encode('foo') => 401,
+		'Basic ' . base64_encode(':') => 401,
+		'Basic !!!' => 401,
+		'Basic' => 401,
+		'Bearer ' . base64_encode('foo:b:r:') => 401,
+	];
+
+	foreach ($headers as $header => $status) {
+		Assert::same($status, process($middleware, createRequest($header))->getStatusCode(), $header);
+	}
+
+	Notes::fetch();
+});
