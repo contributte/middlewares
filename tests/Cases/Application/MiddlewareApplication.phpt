@@ -3,6 +3,7 @@
 use Contributte\Middlewares\Application\MiddlewareApplication;
 use Contributte\Tester\Toolkit;
 use Contributte\Tester\Utils\Notes;
+use GuzzleHttp\Psr7\PumpStream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tester\Assert;
@@ -246,4 +247,52 @@ Toolkit::test(function (): void {
 		['X-App: a', false],
 		['X-App: b', false],
 	], $app->sent);
+});
+
+// Return value of listener is passed to next listener
+Toolkit::test(function (): void {
+	$callback = function (ServerRequestInterface $request, ResponseInterface $response): void {
+		throw new RuntimeException('Oh mama');
+	};
+
+	$app = new MiddlewareApplication($callback);
+	$app->addListener($app::LISTENER_ERROR, fn (MiddlewareApplication $app, Throwable $e, ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res->withStatus(503));
+	$app->addListener($app::LISTENER_ERROR, function (MiddlewareApplication $app, Throwable $e, ServerRequestInterface $req, ResponseInterface $res, ResponseInterface $previous): ResponseInterface {
+		Notes::add((string) $previous->getStatusCode());
+
+		return $previous;
+	});
+
+	Assert::same(503, $app->run()->getStatusCode());
+	Assert::equal(['503'], Notes::fetch());
+});
+
+// Non-seekable body is sent from its current position
+Toolkit::test(function (): void {
+	$callback = fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response->withBody(new PumpStream(function (): string|false {
+		static $chunks = ['foo', 'bar'];
+
+		return array_shift($chunks) ?? false;
+	}));
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		protected function sendRawHeader(string $header, bool $replace): void
+		{
+			// Headers are not sent in CLI
+		}
+
+		/**
+		 * @return list<string>
+		 */
+		protected function getSentHeaders(): array
+		{
+			return [];
+		}
+
+	};
+
+	ob_start();
+	$app->run();
+	Assert::same('foobar', ob_get_clean());
 });
