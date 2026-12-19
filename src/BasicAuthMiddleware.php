@@ -30,14 +30,25 @@ class BasicAuthMiddleware implements IMiddleware
 
 	protected function auth(string $user, string $password): bool
 	{
-		if (!isset($this->users[$user])) {
-			return false;
+		$known = $this->users[$user] ?? null;
+
+		if ($known !== null && $known['unsecured'] === false) {
+			return $this->verifyPassword($password, $known['password']);
 		}
 
-		return !(
-			($this->users[$user]['unsecured'] === true && !hash_equals($password, $this->users[$user]['password'])) ||
-			($this->users[$user]['unsecured'] === false && !password_verify($password, $this->users[$user]['password']))
-		);
+		// Unknown users and users with unsecured password take as long as users with hashed password,
+		// so they cannot be told apart by response time. Hash of a configured user has the same algorithm and cost.
+		$hash = $this->getReferenceHash();
+		if ($hash !== null) {
+			$this->verifyPassword($password, $hash);
+		}
+
+		return $known !== null && hash_equals($known['password'], $password);
+	}
+
+	protected function verifyPassword(string $password, string $hash): bool
+	{
+		return password_verify($password, $hash);
 	}
 
 	/**
@@ -60,6 +71,20 @@ class BasicAuthMiddleware implements IMiddleware
 			'username' => $header[0],
 			'password' => $header[1],
 		];
+	}
+
+	/**
+	 * Returns password hash of the first user with hashed password, if any
+	 */
+	private function getReferenceHash(): ?string
+	{
+		foreach ($this->users as $user) {
+			if ($user['unsecured'] === false) {
+				return $user['password'];
+			}
+		}
+
+		return null;
 	}
 
 	/**
