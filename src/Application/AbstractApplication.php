@@ -98,6 +98,9 @@ abstract class AbstractApplication implements IApplication
 			if ($this->catchExceptions !== true) {
 				throw $e;
 			}
+
+			// The response from the chain is not available, respond with an internal server error
+			$response = $this->createInitialResponse()->withStatus(500);
 		}
 
 		// Trigger event! In case of manual finalizing, returned object is passed.
