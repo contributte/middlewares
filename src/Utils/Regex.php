@@ -2,6 +2,9 @@
 
 namespace Contributte\Middlewares\Utils;
 
+/**
+ * @deprecated Use Nette\Utils\Strings, which throws Nette\Utils\RegexpException on errors
+ */
 final class Regex
 {
 
