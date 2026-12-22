@@ -33,7 +33,7 @@ The middlewares / relay conception is a strong pattern with many benefits.
 composer require contributte/middlewares
 ```
 
-Register one of the given extensions ([CompilerExtensions](https://api.nette.org/2.4/Nette.DI.CompilerExtension.html))) in your config file.
+Register one of the given extensions ([CompilerExtensions](https://doc.nette.org/en/dependency-injection/extensions)) in your config file.
 There are basically 2 single modes.
 
 **Standalone mode** is best suitable for new projects with middleware architecture, works great with [apitte](https://github.com/contributte/apitte).
@@ -54,7 +54,7 @@ middleware:
 
 ## Modes
 
-Main difference to `nette/sandbox` application is in `index.php`. You have to `run` the middleware native `IApplication::run()`.
+Main difference to `nette/web-project` application is in `index.php`. You have to `run` the middleware native `IApplication::run()`.
 
 ```php
 $container->getByType(Contributte\Middlewares\Application\IApplication::class)->run();
@@ -109,7 +109,7 @@ middleware:
 
 ### Tags
 
-Or you can use tags at services.
+Or you can use tags at services. Tags are ignored if `middlewares` list is not empty.
 
 ```neon
 services:
@@ -141,19 +141,18 @@ This is just interface for your middlewares.
 namespace App;
 
 use Contributte\Middlewares\IMiddleware;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 
 final class MyCustomMiddleware implements IMiddleware
 {
 
-	/**
-	 * @param ServerRequestInterface $psr7Request
-	 * @param ResponseInterface $psr7Response
-	 * @param callable $next
-	 * @return ResponseInterface
-	 */
 	public function __invoke(ServerRequestInterface $request, ResponseInterface $response, callable $next): ResponseInterface
 	{
 		// Let's play
+
+		// Pass to next middleware
+		return $next($request, $response);
 	}
 
 }
@@ -210,7 +209,7 @@ services:
 		basicAuth:
 			class: Contributte\Middlewares\BasicAuthMiddleware
 			setup:
-				- addUser('user1', 'password1', true) // third parameter sets that password is not hashed
+				- addUser('user1', 'password1', true) # third parameter sets that password is not hashed
 				- addUser('user2', '$2y$10$p.U5q.BuQp02srggig.VDOqj5m7pE1rCwKavVQ3S2TrqWlkqu3qlC')
 				- addUser('user3', '$2y$10$bgievYVQMzsRn5Ysup.NKOVUk66aitAniAmts2EJAa91eqkAhohvC')
 ```
@@ -237,7 +236,7 @@ services:
 
 #### `EnforceHttpsMiddleware`
 
-Throw error if the request did not come from https.
+Respond with 400 Bad Request if the request did not come from https.
 It is recommended behavior for apis (but not recommended for end-user applications).
 
 ```neon
@@ -291,7 +290,27 @@ services:
 			- setCatchExceptions(%productionMode%)
 ```
 
-PresenterMiddleware requires to run middlewares in Nette mode. Take a look at running [modes#application].
+PresenterMiddleware requires to run middlewares in Nette mode. Take a look at running [modes](#modes).
+
+#### `SecurityMiddleware`
+
+Authenticates request using `IAuthenticator`. If authenticator returns falsy identity, middleware responds with 401 Unauthorized.
+Otherwise identity is stored in request attribute `SecurityMiddleware::ATTR_IDENTITY` (`contributte.identity`).
+
+```neon
+middleware:
+	middlewares:
+		- Contributte\Middlewares\SecurityMiddleware(@authenticator)
+
+services:
+	authenticator:
+		class: Contributte\Middlewares\Security\CompositeAuthenticator
+		setup:
+			- addAuthenticator(App\Security\TokenAuthenticator())
+```
+
+- `CompositeAuthenticator` returns first identity found by its authenticators
+- `DebugAuthenticator` always returns given identity (useful for development)
 
 #### `TracyMiddleware`
 
@@ -310,13 +329,13 @@ services:
 		class: Contributte\Middlewares\TracyMiddleware
 		setup:
 			- enable()
-			- setMode(Tracy\Debugger::PRODUCTION)
+			- setMode(Tracy\Debugger::Production)
 			- setEmail(cool@contributte.org)
 
 	tracy2:
 		class: Contributte\Middlewares\TracyMiddleware::factory(%debugMode%)
 		setup:
-			- setMode(Tracy\Debugger::PRODUCTION)
+			- setMode(Tracy\Debugger::Production)
 			- setEmail(cool@contributte.org)
 ```
 
@@ -340,8 +359,7 @@ services:
 			- setLogger(@Psr\Log\LoggerInterface, Psr\Log\LogLevel::ERROR)
 ```
 
-Note that exceptions thrown elsewhere are generally caught in the ApiMiddleware and you can create your own errorHandler by implementing the IErrorHandler interface.
-This can also be used for the TryCatchMiddle if you wish for all your exceptions to be handled the same way.
+Note that if you use [apitte](https://github.com/contributte/apitte), exceptions thrown in api are caught by its `ApiMiddleware` and transformed into response by apitte's `IErrorHandler`.
 
 ## Utils
 
