@@ -4,6 +4,7 @@ use Contributte\Middlewares\TryCatchMiddleware;
 use Contributte\Psr7\Psr7ResponseFactory;
 use Contributte\Psr7\Psr7ServerRequestFactory;
 use Contributte\Tester\Toolkit;
+use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LogLevel;
@@ -175,4 +176,40 @@ Toolkit::test(function (): void {
 	}, RuntimeException::class, 'foo');
 
 	Assert::same([], $logger->logs);
+});
+
+// Body written before the exception is not sent with the error
+Toolkit::test(function (): void {
+	$middleware = new TryCatchMiddleware();
+	$response = $middleware(
+		Psr7ServerRequestFactory::fromSuperGlobal(),
+		Psr7ResponseFactory::fromGlobal()->withHeader('Content-Type', 'application/json'),
+		function (ServerRequestInterface $psr7Request, ResponseInterface $psr7Response): ResponseInterface {
+			$psr7Response->getBody()->write('{"secret":');
+
+			throw new RuntimeException('foo');
+		}
+	);
+
+	$response->getBody()->rewind();
+
+	Assert::same(500, $response->getStatusCode());
+	Assert::same('text/plain; charset=utf-8', $response->getHeaderLine('Content-Type'));
+	Assert::same('Application encountered an internal error. Please try again later.', $response->getBody()->getContents());
+});
+
+// Error is sent even if the body of the response is not writable
+Toolkit::test(function (): void {
+	$body = Utils::streamFor(Utils::tryFopen(__FILE__, 'r'));
+	$response = (new TryCatchMiddleware())(
+		Psr7ServerRequestFactory::fromSuperGlobal(),
+		Psr7ResponseFactory::fromGlobal()->withBody($body),
+		function (): ResponseInterface {
+			throw new RuntimeException('foo');
+		}
+	);
+
+	Assert::false($body->isWritable());
+	Assert::same(500, $response->getStatusCode());
+	Assert::same('Application encountered an internal error. Please try again later.', (string) $response->getBody());
 });
