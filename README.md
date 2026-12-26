@@ -39,7 +39,7 @@ For details on how to use this package, check out our [documentation](.docs).
 | State  | Version   | Branch   | Nette  | PHP     |
 |--------|-----------|----------|--------|---------|
 | dev    | `^0.13.0` | `master` | `3.2+` | `>=8.3` |
-| stable | `^0.12.0` | `master` | `3.2+` | `>=8.1` |
+| stable | `^0.13.0` | `master` | `3.2+` | `>=8.3` |
 
 ## Development
 
