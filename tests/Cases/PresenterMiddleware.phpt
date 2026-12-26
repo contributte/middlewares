@@ -8,6 +8,7 @@ use Contributte\Psr7\Psr7ServerRequestFactory;
 use Contributte\Tester\Toolkit;
 use Contributte\Tester\Utils\Notes;
 use Exception;
+use Nette\Application\BadRequestException;
 use Nette\Application\Responses\JsonResponse;
 use Nette\Application\Routers\RouteList;
 use Psr\Http\Message\ResponseInterface;
@@ -51,4 +52,55 @@ Toolkit::test(function (): void {
 	);
 
 	Assert::equal(['CALLED', 'ERROR_HANDLED'], Notes::fetch());
+});
+
+// Direct request to a presenter is processed
+Toolkit::test(function (): void {
+	$presenterFactory = new PresenterFactory([
+		'Tests/Fixtures/Ok' => function () {
+			Notes::add('CALLED');
+
+			return new JsonResponse(['status' => 200]);
+		},
+	]);
+
+	$router = new RouteList();
+	$router->addRoute('/', 'Tests/Fixtures/Ok:run');
+
+	$_SERVER['REQUEST_METHOD'] = 'GET'; // @phpcs:ignore
+	$middleware = new PresenterMiddleware($presenterFactory, $router);
+	$middleware->setCatchExceptions(false);
+	$middleware(
+		Psr7ServerRequestFactory::fromGlobal(),
+		Psr7ResponseFactory::fromGlobal(),
+		fn (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res
+	);
+
+	Assert::equal(['CALLED'], Notes::fetch());
+});
+
+// Direct request to the error presenter is rejected
+Toolkit::test(function (): void {
+	$presenterFactory = new PresenterFactory([
+		'Test/Fixtures/ErrorHandling' => function () {
+			Notes::add('ERROR_HANDLED');
+
+			return new JsonResponse(['status' => 500]);
+		},
+	]);
+
+	$router = new RouteList();
+	$router->addRoute('/', 'Test/Fixtures/ErrorHandling:run');
+
+	$_SERVER['REQUEST_METHOD'] = 'GET'; // @phpcs:ignore
+	$middleware = new PresenterMiddleware($presenterFactory, $router);
+	$middleware->setErrorPresenter('Test/Fixtures/ErrorHandling');
+	$middleware->setCatchExceptions(false);
+
+	Assert::exception(fn () => $middleware(
+		Psr7ServerRequestFactory::fromGlobal(),
+		Psr7ResponseFactory::fromGlobal(),
+		fn (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res
+	), BadRequestException::class, 'Invalid request. Presenter is not achievable.');
+	Assert::equal([], Notes::fetch());
 });

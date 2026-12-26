@@ -79,7 +79,7 @@ class PresenterMiddleware implements IMiddleware
 
 		$this->requests[] = $request;
 
-		if (!$request->isMethod(self::FORWARD_METHOD) && strcasecmp($request->getPresenterName(), (string) $this->errorPresenter) !== 0) {
+		if (!$request->isMethod(self::FORWARD_METHOD) && strcasecmp($request->getPresenterName(), (string) $this->errorPresenter) === 0) {
 			throw new BadRequestException('Invalid request. Presenter is not achievable.');
 		}
 
