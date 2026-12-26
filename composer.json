@@ -34,6 +34,7 @@
   },
   "suggest": {
     "tracy/tracy": "to use TracyMiddleware",
+    "psr/log": "to use LoggingMiddleware and logging in TryCatchMiddleware",
     "nette/http": "to use NetteMiddlewareExtension & NetteMiddlewareApplication",
     "nette/application": "to use PresenterMiddleware"
   },
