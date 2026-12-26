@@ -144,3 +144,15 @@ Toolkit::test(function (): void {
 	$middleware = $createMiddleware()->addUser('hashed', $hash);
 	Assert::same(401, process($middleware, createRequest(basic('unknown', 'secret')))->getStatusCode());
 });
+
+// Authentication scheme is case-insensitive, but must be separated from credentials
+Toolkit::test(function (): void {
+	$middleware = (new BasicAuthMiddleware())->addUser('foo', 'bar', true);
+	$credentials = base64_encode('foo:bar');
+
+	foreach (['basic ' . $credentials => 200, 'BASIC  ' . $credentials => 200, 'Basic' . $credentials => 401, 'BasicX ' . $credentials => 401] as $header => $status) {
+		Assert::same($status, process($middleware, createRequest($header))->getStatusCode(), $header);
+	}
+
+	Notes::fetch();
+});

@@ -52,3 +52,34 @@ Toolkit::test(function (): void {
 
 	Assert::equal(['CALLED', 'ERROR_HANDLED'], Notes::fetch());
 });
+
+// Request without matching route is rejected with 404 and rendered by error presenter
+Toolkit::test(function (): void {
+	$presenterFactory = new PresenterFactory([
+		'Test/Fixtures/ErrorHandling' => function () {
+			Notes::add('ERROR_HANDLED');
+
+			return new JsonResponse(['status' => 404]);
+		},
+	]);
+
+	$router = new RouteList();
+	$router->addRoute('/foo', 'Tests/Fixtures/Foo:run');
+
+	$_SERVER['REQUEST_METHOD'] = 'GET'; // @phpcs:ignore
+	$_SERVER['REQUEST_URI'] = '/not-found'; // @phpcs:ignore
+	$request = Psr7ServerRequestFactory::fromGlobal();
+
+	$middleware = new PresenterMiddleware($presenterFactory, $router);
+	$middleware->setErrorPresenter('Test/Fixtures/ErrorHandling');
+
+	$response = $middleware($request, Psr7ResponseFactory::fromGlobal(), fn (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res);
+
+	Assert::same(404, $response->getStatusCode());
+	Assert::equal(['ERROR_HANDLED'], Notes::fetch());
+
+	// Middleware handles next request from scratch
+	$middleware($request, Psr7ResponseFactory::fromGlobal(), fn (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res);
+	Assert::count(1, $middleware->getRequests());
+	unset($_SERVER['REQUEST_URI']); // @phpcs:ignore
+});

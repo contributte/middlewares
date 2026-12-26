@@ -146,3 +146,22 @@ Toolkit::test(function (): void {
 
 	Assert::same(['foo3', 'foo2', 'foo4', 'foo1'], Notes::fetch());
 });
+
+// Debug mode without Tracy
+Toolkit::test(function (): void {
+	$container = ContainerBuilder::of()
+		->withCompiler(function (Compiler $compiler): void {
+			$compiler->addExtension('http', new HttpExtension());
+			$compiler->addExtension('middleware', new MiddlewaresExtension());
+			$compiler->addConfig(Neonkit::load(<<<'NEON'
+				middleware:
+					debug: true
+					middlewares:
+						- Tests\Fixtures\PassMiddleware
+			NEON
+			));
+		})->build();
+
+	Assert::noError(fn () => $container->initialize());
+	Assert::count(1, $container->findByType(IMiddleware::class));
+});

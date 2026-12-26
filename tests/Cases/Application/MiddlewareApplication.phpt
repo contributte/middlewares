@@ -3,6 +3,7 @@
 use Contributte\Middlewares\Application\MiddlewareApplication;
 use Contributte\Tester\Toolkit;
 use Contributte\Tester\Utils\Notes;
+use GuzzleHttp\Psr7\PumpStream;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tester\Assert;
@@ -101,7 +102,8 @@ Toolkit::test(function (): void {
 		Notes::add('CALLED');
 	});
 
-	$app->run();
+	$response = $app->run();
+	Assert::same(500, $response->getStatusCode());
 	Assert::equal(['CALLED'], Notes::fetch());
 });
 
@@ -202,4 +204,95 @@ Toolkit::test(function (): void {
 	Assert::same(400, $response->getStatusCode());
 	Assert::same('', $output);
 	Assert::equal([], Notes::fetch());
+});
+
+// Already sent headers are not sent again, changed ones replace the sent values and cookies are appended
+Toolkit::test(function (): void {
+	$callback = fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response
+		->withHeader('X-Frame-Options', 'SAMEORIGIN')
+		->withHeader('Access-Control-Allow-Origin', 'https://example.org')
+		->withHeader('Cache-Control', 'no-store')
+		->withHeader('Set-Cookie', ['sid=abc', 'lang=cs'])
+		->withHeader('X-App', ['a', 'b']);
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		/** @var list<array{string, bool}> */
+		public array $sent = [];
+
+		/**
+		 * @return list<string>
+		 */
+		protected function getSentHeaders(): array
+		{
+			return [
+				'X-Frame-Options: SAMEORIGIN',
+				'Access-Control-Allow-Origin: https://example.org',
+				'Cache-Control: no-cache',
+				'Set-Cookie: sid=abc',
+			];
+		}
+
+		protected function sendRawHeader(string $header, bool $replace): void
+		{
+			$this->sent[] = [$header, $replace];
+		}
+
+	};
+	$app->run();
+
+	Assert::same([
+		['Cache-Control: no-store', true],
+		['Set-Cookie: lang=cs', false],
+		['X-App: a', false],
+		['X-App: b', false],
+	], $app->sent);
+});
+
+// Return value of listener is passed to next listener
+Toolkit::test(function (): void {
+	$callback = function (ServerRequestInterface $request, ResponseInterface $response): void {
+		throw new RuntimeException('Oh mama');
+	};
+
+	$app = new MiddlewareApplication($callback);
+	$app->addListener($app::LISTENER_ERROR, fn (MiddlewareApplication $app, Throwable $e, ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res->withStatus(503));
+	$app->addListener($app::LISTENER_ERROR, function (MiddlewareApplication $app, Throwable $e, ServerRequestInterface $req, ResponseInterface $res, ResponseInterface $previous): ResponseInterface {
+		Notes::add((string) $previous->getStatusCode());
+
+		return $previous;
+	});
+
+	Assert::same(503, $app->run()->getStatusCode());
+	Assert::equal(['503'], Notes::fetch());
+});
+
+// Non-seekable body is sent from its current position
+Toolkit::test(function (): void {
+	$callback = fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response->withBody(new PumpStream(function (): string|false {
+		static $chunks = ['foo', 'bar'];
+
+		return array_shift($chunks) ?? false;
+	}));
+
+	$app = new class ($callback) extends MiddlewareApplication {
+
+		protected function sendRawHeader(string $header, bool $replace): void
+		{
+			// Headers are not sent in CLI
+		}
+
+		/**
+		 * @return list<string>
+		 */
+		protected function getSentHeaders(): array
+		{
+			return [];
+		}
+
+	};
+
+	ob_start();
+	$app->run();
+	Assert::same('foobar', ob_get_clean());
 });

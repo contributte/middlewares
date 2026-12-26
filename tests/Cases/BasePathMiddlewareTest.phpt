@@ -47,6 +47,12 @@ final class BasePathMiddlewareTest extends TestCase
 			['/foo/bar/123456', '/foo/bar/', '/123456'],
 			['/foo/bar/invalid', '/', '/foo/bar/invalid'],
 			['/foo/bar/invalid', '', '/foo/bar/invalid'],
+			['/api/x', '/api', '/x'],
+			['/api', '/api', '/'],
+			['/api/', '/api/', '/'],
+			['/apiadmin', '/api', '/apiadmin'],
+			['/apiadmin', '/api/', '/apiadmin'],
+			['/api', 'api', '/'],
 		];
 	}
 
