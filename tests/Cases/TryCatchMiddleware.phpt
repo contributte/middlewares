@@ -176,3 +176,23 @@ Toolkit::test(function (): void {
 
 	Assert::same([], $logger->logs);
 });
+
+// Body written before the exception is not sent with the error
+Toolkit::test(function (): void {
+	$middleware = new TryCatchMiddleware();
+	$response = $middleware(
+		Psr7ServerRequestFactory::fromSuperGlobal(),
+		Psr7ResponseFactory::fromGlobal()->withHeader('Content-Type', 'application/json'),
+		function (ServerRequestInterface $psr7Request, ResponseInterface $psr7Response): ResponseInterface {
+			$psr7Response->getBody()->write('{"secret":');
+
+			throw new RuntimeException('foo');
+		}
+	);
+
+	$response->getBody()->rewind();
+
+	Assert::same(500, $response->getStatusCode());
+	Assert::same('text/plain; charset=utf-8', $response->getHeaderLine('Content-Type'));
+	Assert::same('Application encountered an internal error. Please try again later.', $response->getBody()->getContents());
+});
