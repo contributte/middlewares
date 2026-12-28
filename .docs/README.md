@@ -291,6 +291,8 @@ services:
 			- setCatchExceptions(%productionMode%)
 ```
 
+Exceptions thrown by the error presenter itself are not caught, so the outer middleware (e.g. `TracyMiddleware` or `TryCatchMiddleware`) can log them.
+
 PresenterMiddleware requires to run middlewares in Nette mode. Take a look at running [modes#application].
 
 #### `TracyMiddleware`
