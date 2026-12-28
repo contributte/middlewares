@@ -2,6 +2,7 @@
 
 namespace Contributte\Middlewares;
 
+use GuzzleHttp\Psr7\Utils;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -56,10 +57,12 @@ class TryCatchMiddleware implements IMiddleware
 				return $next($request, $response);
 			} catch (Throwable $throwable) {
 				$this->log($throwable);
-				$response = $response->withStatus(500);
-				$response->getBody()->write('Application encountered an internal error. Please try again later.');
 
-				return $response;
+				// Body written before the exception (shared stream of the response) must not be sent with the error
+				return $response
+					->withStatus(500)
+					->withHeader('Content-Type', 'text/plain; charset=utf-8')
+					->withBody(Utils::streamFor('Application encountered an internal error. Please try again later.'));
 			}
 		}
 
