@@ -1,24 +1,31 @@
 <?php declare(strict_types = 1);
 
 /**
- * Sends a response after some of its headers have been already sent by other code, used by HttpServer
+ * Sends the headers of a response after some headers have been already sent by other code, used by HttpServer
+ *
+ * Query parameters:
+ *  - sent: list of headers sent by other code
+ *  - response: list of pairs of a name and a list of values
  */
 
 use Contributte\Middlewares\Application\MiddlewareApplication;
+use Contributte\Psr7\Psr7ServerRequestFactory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-header('X-Frame-Options: SAMEORIGIN');
-header('Cache-Control: private');
-header('Vary: Cookie');
-header('Set-Cookie: sid=abc', false);
+$query = Psr7ServerRequestFactory::fromGlobal()->getQueryParams();
 
-$app = new MiddlewareApplication(fn (ServerRequestInterface $request, ResponseInterface $response): ResponseInterface => $response
-	->withHeader('X-Frame-Options', 'SAMEORIGIN')
-	->withHeader('Cache-Control', ['private', 'max-age=60'])
-	->withHeader('Vary', 'Origin')
-	->withHeader('Set-Cookie', ['sid=abc', 'lang=cs'])
-	->withHeader('Content-Type', 'application/json'));
+foreach ($query['sent'] ?? [] as $header) {
+	header($header, false);
+}
+
+$app = new MiddlewareApplication(function (ServerRequestInterface $request, ResponseInterface $response) use ($query): ResponseInterface {
+	foreach ($query['response'] ?? [] as [$name, $values]) {
+		$response = $response->withHeader($name, $values);
+	}
+
+	return $response;
+});
 $app->run();

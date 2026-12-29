@@ -11,7 +11,7 @@ final class HttpServer
 {
 
 	/**
-	 * @param array<string, string|int> $query
+	 * @param array<string, mixed> $query
 	 * @return list<string> Status line and headers of the response
 	 */
 	public static function fetchHeaders(string $script, array $query = []): array

@@ -105,7 +105,7 @@ class MiddlewareApplication extends AbstractApplication
 
 		if (in_array($lowerName, self::UNIQUE_HEADERS, true)) {
 			foreach ($values as $value) {
-				$this->sendRawHeader(sprintf('%s: %s', $name, $value), true);
+				header(sprintf('%s: %s', $name, $value), true);
 			}
 
 			return;
@@ -131,22 +131,9 @@ class MiddlewareApplication extends AbstractApplication
 
 		// The first value replaces the sent ones, the others are appended
 		foreach ($replace ? $values : $newValues as $value) {
-			$this->sendRawHeader(sprintf('%s: %s', $name, $value), $replace);
+			header(sprintf('%s: %s', $name, $value), $replace);
 			$replace = false;
 		}
-	}
-
-	protected function sendRawHeader(string $header, bool $replace): void
-	{
-		header($header, $replace);
-	}
-
-	/**
-	 * @return list<string>
-	 */
-	protected function getSentHeaders(): array
-	{
-		return headers_list();
 	}
 
 	protected function sendBody(ResponseInterface $response): void
@@ -169,7 +156,7 @@ class MiddlewareApplication extends AbstractApplication
 	private function getSentHeaderValues(string $name): array
 	{
 		$values = [];
-		foreach ($this->getSentHeaders() as $header) {
+		foreach (headers_list() as $header) {
 			$parts = explode(':', $header, 2);
 			if (count($parts) === 2 && strcasecmp(trim($parts[0]), $name) === 0) {
 				$values[] = trim($parts[1]);
