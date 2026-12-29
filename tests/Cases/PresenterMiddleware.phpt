@@ -84,6 +84,7 @@ Toolkit::test(function (): void {
 	// Middleware handles next request from scratch
 	$middleware($request, Psr7ResponseFactory::fromGlobal(), fn (ServerRequestInterface $req, ResponseInterface $res): ResponseInterface => $res);
 	Assert::count(1, $middleware->getRequests());
+	Assert::equal(['ERROR_HANDLED'], Notes::fetch());
 	unset($_SERVER['REQUEST_URI']); // @phpcs:ignore
 });
 
