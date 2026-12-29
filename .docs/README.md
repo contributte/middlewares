@@ -253,7 +253,7 @@ Also removes login from that uri for security reasons.
 ```neon
 middleware:
 	middlewares:
-		- Contributte\Middlewares\LoggingMiddleware($psr3Logger)
+		- Contributte\Middlewares\LoggingMiddleware(@Psr\Log\LoggerInterface)
 ```
 
 #### `MethodOverrideMiddleware`
