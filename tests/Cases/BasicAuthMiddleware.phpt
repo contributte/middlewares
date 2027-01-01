@@ -83,14 +83,15 @@ Toolkit::test(function (): void {
 
 // Rejected credentials and malformed headers
 Toolkit::test(function (): void {
+	$hash = password_hash('qux', PASSWORD_DEFAULT);
 	$middleware = (new BasicAuthMiddleware())
 		->addUser('foo', 'bar', true)
-		->addUser('baz', password_hash('qux', PASSWORD_DEFAULT));
+		->addUser('baz', $hash);
 
 	$headers = [
 		'wrong plain password' => basic('foo', 'wrong'),
 		'wrong hashed password' => basic('baz', 'wrong'),
-		'hash used as password' => basic('baz', (string) password_hash('qux', PASSWORD_DEFAULT)),
+		'hash used as password' => basic('baz', $hash),
 		'unknown user' => basic('unknown', 'bar'),
 		'other scheme' => 'Bearer ' . base64_encode('foo:bar'),
 		'missing colon' => 'Basic ' . base64_encode('foobar'),
