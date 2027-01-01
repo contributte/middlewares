@@ -56,11 +56,12 @@ class BasicAuthMiddleware implements IMiddleware
 	 */
 	protected function parseAuthorizationHeader(string $header): ?array
 	{
-		if (!str_starts_with($header, 'Basic')) {
+		// Authentication scheme is case-insensitive (RFC 7617)
+		if (preg_match('#^Basic\s+(\S+)\s*$#iD', $header, $matches) !== 1) {
 			return null;
 		}
 
-		$header = explode(':', (string) base64_decode(substr($header, 6), true), 2);
+		$header = explode(':', (string) base64_decode($matches[1], true), 2);
 
 		// Invalid basic auth
 		if (count($header) !== 2) {

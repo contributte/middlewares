@@ -34,7 +34,7 @@ class PresenterMiddleware implements IMiddleware
 	/** @var ApplicationRequest[] */
 	protected array $requests = [];
 
-	protected IPresenter $presenter;
+	protected ?IPresenter $presenter = null;
 
 	protected ?string $errorPresenter = null;
 
@@ -59,6 +59,10 @@ class PresenterMiddleware implements IMiddleware
 
 	public function getPresenter(): IPresenter
 	{
+		if ($this->presenter === null) {
+			throw new InvalidStateException('Presenter has not been created yet.');
+		}
+
 		return $this->presenter;
 	}
 
@@ -132,13 +136,17 @@ class PresenterMiddleware implements IMiddleware
 	{
 		$netteRequest = $psr7Request->getHttpRequest();
 		$parameters = $this->router->match($netteRequest);
+		if ($parameters === null) {
+			throw new BadRequestException('No route for HTTP request.');
+		}
+
 		$presenter = $parameters[Presenter::PresenterKey] ?? null;
 
 		if ($presenter === null) {
 			throw new InvalidStateException('Missing presenter in route definition.');
 		}
 
-		if ($parameters === null || !is_string($presenter)) {
+		if (!is_string($presenter)) {
 			throw new BadRequestException('No route for HTTP request.');
 		}
 
@@ -176,6 +184,10 @@ class PresenterMiddleware implements IMiddleware
 		}
 
 		$applicationResponse = null;
+
+		// Middleware can handle more requests (e.g. in long-running process)
+		$this->requests = [];
+		$this->presenter = null;
 
 		try {
 			$applicationResponse = $this->processRequest($this->createInitialRequest($psr7Request));

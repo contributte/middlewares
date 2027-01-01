@@ -18,6 +18,18 @@ class NetteMiddlewareApplication extends MiddlewareApplication
 
 	private ?IResponse $httpResponse = null;
 
+	/**
+	 * Status code of the initial response copied from the Nette response
+	 */
+	private ?int $initialCode = null;
+
+	/**
+	 * Headers (with lowercase names) of the initial response copied from the Nette response
+	 *
+	 * @var array<string, string[]>
+	 */
+	private array $initialHeaders = [];
+
 	public function setHttpRequest(IRequest $httpRequest): void
 	{
 		$this->httpRequest = $httpRequest;
@@ -42,10 +54,40 @@ class NetteMiddlewareApplication extends MiddlewareApplication
 	protected function createInitialResponse(): ResponseInterface
 	{
 		if ($this->httpResponse !== null) {
-			return Psr7ResponseFactory::fromNette($this->httpResponse);
+			$response = Psr7ResponseFactory::fromNette($this->httpResponse);
+			$this->initialCode = $response->getStatusCode();
+			$this->initialHeaders = array_change_key_case($response->getHeaders());
+
+			return $response;
 		}
 
 		return Psr7ResponseFactory::fromGlobal();
+	}
+
+	/**
+	 * Status code of the Nette response is used, if it has been changed there and not in the given response
+	 */
+	#[Override]
+	protected function sendStatus(ResponseInterface $response): void
+	{
+		if ($this->httpResponse !== null && $response->getStatusCode() === $this->initialCode && $this->httpResponse->getCode() !== $this->initialCode) {
+			$response = $response->withStatus($this->httpResponse->getCode());
+		}
+
+		parent::sendStatus($response);
+	}
+
+	/**
+	 * Headers copied from the Nette response are already set there and may have been changed since then, so they are not sent again
+	 */
+	#[Override]
+	protected function sendHeaders(ResponseInterface $response): void
+	{
+		foreach ($response->getHeaders() as $name => $values) {
+			if ($values !== ($this->initialHeaders[strtolower($name)] ?? null)) {
+				$this->sendHeader($name, $values);
+			}
+		}
 	}
 
 	#[Override]

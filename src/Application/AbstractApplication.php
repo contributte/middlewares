@@ -98,6 +98,9 @@ abstract class AbstractApplication implements IApplication
 			if ($this->catchExceptions !== true) {
 				throw $e;
 			}
+
+			// The response from the chain is not available, respond with an internal server error
+			$response = $this->createInitialResponse()->withStatus(500);
 		}
 
 		// Trigger event! In case of manual finalizing, returned object is passed.
@@ -149,7 +152,7 @@ abstract class AbstractApplication implements IApplication
 		foreach ($handlers as $handler) {
 			// Take all arguments with last return value
 			// and pass to callback handler
-			$ret = call_user_func_array($handler, array_merge($arguments, (array) $ret));
+			$ret = call_user_func_array($handler, array_merge($arguments, $ret === null ? [] : (is_array($ret) ? array_values($ret) : [$ret])));
 		}
 
 		return $ret;

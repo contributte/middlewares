@@ -14,6 +14,8 @@ use Nette\Schema\Expect;
 use Nette\Schema\Schema;
 use Override;
 use stdClass;
+use Tracy\Bar;
+use Tracy\IBarPanel;
 
 /**
  * @method stdClass getConfig()
@@ -49,8 +51,11 @@ abstract class AbstractMiddlewaresExtension extends CompilerExtension
 		} else {
 			$chain->setFactory(DebugChainBuilder::class);
 
-			$builder->addDefinition($this->prefix('middlewaresPanel'))
-				->setFactory(MiddlewaresPanel::class, [$chain]);
+			// Tracy is optional
+			if (interface_exists(IBarPanel::class)) {
+				$builder->addDefinition($this->prefix('middlewaresPanel'))
+					->setFactory(MiddlewaresPanel::class, [$chain]);
+			}
 		}
 	}
 
@@ -86,10 +91,17 @@ abstract class AbstractMiddlewaresExtension extends CompilerExtension
 			return;
 		}
 
+		// Tracy is optional
+		$bar = $this->getContainerBuilder()->getByType(Bar::class);
+
+		if ($bar === null) {
+			return;
+		}
+
 		$initialize = $class->getMethod('initialize');
 		$initialize->addBody(
 			'$this->getService(?)->addPanel($this->getService(?));',
-			['tracy.bar', $this->prefix('middlewaresPanel')]
+			[$bar, $this->prefix('middlewaresPanel')]
 		);
 	}
 
