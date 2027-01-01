@@ -106,6 +106,74 @@ Toolkit::test(function (): void {
 	}
 });
 
+// Hashes with different algorithms and costs, one of each is verified for every user
+Toolkit::test(function (): void {
+	$hashes = [
+		'cheap' => password_hash('cheap', PASSWORD_BCRYPT, ['cost' => 4]),
+		'cheap2' => password_hash('cheap2', PASSWORD_BCRYPT, ['cost' => 4]),
+		'expensive' => password_hash('expensive', PASSWORD_BCRYPT, ['cost' => 5]),
+		'bcrypt2b' => str_replace('$2y$', '$2b$', password_hash('bcrypt2b', PASSWORD_BCRYPT, ['cost' => 6])),
+		'des' => crypt('des', 'ab'),
+		'extendedDes' => crypt('extendedDes', '_J9..salt'),
+		'sha512' => crypt('sha512', '$6$rounds=1000$saltsaltsaltsalt$'),
+	];
+
+	if (defined('PASSWORD_ARGON2ID')) {
+		$hashes['argon'] = password_hash('argon', PASSWORD_ARGON2ID, ['memory_cost' => 64, 'time_cost' => 1, 'threads' => 1]);
+	}
+
+	$middleware = new class extends BasicAuthMiddleware {
+
+		/** @var list<string> */
+		public array $verified = [];
+
+		protected function verifyPassword(string $password, string $hash): bool
+		{
+			$this->verified[] = $hash;
+
+			return parent::verifyPassword($password, $hash);
+		}
+
+	};
+
+	// Invalid hash of the first user must not be the only one verified for other users
+	$middleware->addUser('invalid', 'not a hash');
+	$middleware->addUser('plain', 'plain', true);
+
+	foreach ($hashes as $user => $hash) {
+		$middleware->addUser($user, $hash);
+	}
+
+	$statuses = [];
+	$verified = [];
+
+	foreach (['unknown', 'plain', ...array_keys($hashes)] as $user) {
+		foreach ([$user, 'wrong'] as $password) {
+			$middleware->verified = [];
+			$statuses[$user][] = process($middleware, createRequest(basic($user, $password)))->getStatusCode();
+
+			// The user's own hash replaces the one with the same algorithm and cost
+			$verified[] = str_replace($hashes['cheap2'], $hashes['cheap'], $middleware->verified);
+		}
+	}
+
+	unset($hashes['cheap2']);
+
+	foreach ($verified as $verifiedHashes) {
+		Assert::same(['not a hash', ...array_values($hashes)], $verifiedHashes);
+	}
+
+	Assert::same([401, 401], $statuses['unknown']);
+	unset($statuses['unknown']);
+
+	foreach ($statuses as $user => $codes) {
+		Assert::same([200, 401], $codes, $user);
+	}
+
+	Assert::same(401, process($middleware, createRequest(basic('invalid', 'not a hash')))->getStatusCode());
+	Assert::same(401, process($middleware, createRequest(basic('cheap', 'cheap2')))->getStatusCode());
+});
+
 // Unknown users and users with unsecured password verify a password hash too, so they cannot be told apart by response time
 Toolkit::test(function (): void {
 	$createMiddleware = fn (): BasicAuthMiddleware => new class extends BasicAuthMiddleware {
