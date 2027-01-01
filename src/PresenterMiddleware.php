@@ -34,7 +34,7 @@ class PresenterMiddleware implements IMiddleware
 	/** @var ApplicationRequest[] */
 	protected array $requests = [];
 
-	protected IPresenter $presenter;
+	protected ?IPresenter $presenter = null;
 
 	protected ?string $errorPresenter = null;
 
@@ -59,6 +59,10 @@ class PresenterMiddleware implements IMiddleware
 
 	public function getPresenter(): IPresenter
 	{
+		if ($this->presenter === null) {
+			throw new InvalidStateException('Presenter has not been created yet.');
+		}
+
 		return $this->presenter;
 	}
 
@@ -186,15 +190,11 @@ class PresenterMiddleware implements IMiddleware
 				throw $e;
 			}
 
-			try {
-				// Create a new response with given code
-				$psr7Response = $psr7Response->withStatus($e instanceof BadRequestException ? ($e->getCode() !== 0 ? $e->getCode() : 404) : 500);
-				// Try resolve exception via forward or redirect
-				$applicationResponse = $this->processException($e, $errorPresenter);
-				$psr7Response = $psr7Response->withApplicationResponse($applicationResponse);
-			} catch (Throwable) {
-				// No fallback needed
-			}
+			// Create a new response with given code
+			$psr7Response = $psr7Response->withStatus($e instanceof BadRequestException ? ($e->getCode() !== 0 ? $e->getCode() : 404) : 500);
+			// Try resolve exception via forward or redirect, failure of the error presenter is not caught
+			$applicationResponse = $this->processException($e, $errorPresenter);
+			$psr7Response = $psr7Response->withApplicationResponse($applicationResponse);
 		}
 
 		return $next($psr7Request, $psr7Response);

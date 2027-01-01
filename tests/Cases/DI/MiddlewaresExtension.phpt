@@ -1,8 +1,11 @@
 <?php declare(strict_types = 1);
 
+use Contributte\Middlewares\Application\NetteMiddlewareApplication;
 use Contributte\Middlewares\DI\MiddlewaresExtension;
 use Contributte\Middlewares\DI\NetteMiddlewaresExtension;
 use Contributte\Middlewares\IMiddleware;
+use Contributte\Psr7\Psr7Response;
+use Contributte\Psr7\Psr7ServerRequest;
 use Contributte\Tester\Toolkit;
 use Contributte\Tester\Utils\ContainerBuilder;
 use Contributte\Tester\Utils\Neonkit;
@@ -13,6 +16,8 @@ use Nette\DI\CompilerExtension;
 use Nette\DI\ContainerBuilder as NetteContainerBuilder;
 use Nette\DI\Definitions\ServiceDefinition;
 use Nette\DI\ServiceCreationException;
+use Nette\Http\IRequest;
+use Nette\Http\IResponse;
 use Nette\Http\Request;
 use Nette\Http\RequestFactory;
 use Tester\Assert;
@@ -62,6 +67,31 @@ Toolkit::test(function (): void {
 		})->build();
 
 	Assert::count(2, $container->findByType(IMiddleware::class));
+});
+
+// Application uses the HTTP request and response services, not their copies, so changes made by presenters are not lost
+Toolkit::test(function (): void {
+	$container = ContainerBuilder::of()
+		->withCompiler(function (Compiler $compiler): void {
+			$compiler->addExtension('http', new HttpExtension());
+			$compiler->addExtension('middleware', new NetteMiddlewaresExtension());
+			$compiler->addConfig(Neonkit::load(<<<'NEON'
+				middleware:
+					middlewares:
+						- Tests\Fixtures\PassMiddleware
+			NEON
+			));
+		})->build();
+
+	$application = $container->getByType(NetteMiddlewareApplication::class);
+	$application->addListener($application::LISTENER_REQUEST, function (NetteMiddlewareApplication $app, Psr7ServerRequest $request, Psr7Response $response) use ($container): void {
+		Assert::same($container->getByType(IRequest::class), $request->getHttpRequest());
+		Assert::same($container->getByType(IResponse::class), $response->getHttpResponse());
+		Notes::add('REQUEST');
+	});
+	$application->run();
+
+	Assert::same(['REQUEST'], Notes::fetch());
 });
 
 // Misssing nette/http request

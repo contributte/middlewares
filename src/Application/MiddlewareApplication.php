@@ -36,8 +36,8 @@ class MiddlewareApplication extends AbstractApplication
 	{
 		$response = $this->createInitialResponse()->withStatus($code);
 
-		$this->sendStatus($response);
 		$this->sendHeaders($response);
+		$this->sendStatus($response);
 		$this->sendBody($response);
 
 		return $response;
@@ -46,13 +46,16 @@ class MiddlewareApplication extends AbstractApplication
 	#[Override]
 	protected function finalize(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
 	{
-		$this->sendStatus($response);
 		$this->sendHeaders($response);
+		$this->sendStatus($response);
 		$this->sendBody($response);
 
 		return $response;
 	}
 
+	/**
+	 * Status must be sent after headers, PHP changes it when some of them are sent (e.g. Location or WWW-Authenticate)
+	 */
 	protected function sendStatus(ResponseInterface $response): void
 	{
 		$version = $response->getProtocolVersion();

@@ -34,8 +34,8 @@ class NetteMiddlewaresExtension extends AbstractMiddlewaresExtension
 			->setFactory(NetteMiddlewareApplication::class)
 			->setArguments([new Statement('@' . $this->prefix('chain') . '::create')]);
 
-		$application->addSetup('setHttpRequest', [new Statement('@' . $builder->getByType(Request::class))])
-			->addSetup('setHttpResponse', [new Statement('@' . $builder->getByType(Response::class))]);
+		$application->addSetup('setHttpRequest', ['@' . $builder->getByType(Request::class)])
+			->addSetup('setHttpResponse', ['@' . $builder->getByType(Response::class)]);
 	}
 
 }
