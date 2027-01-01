@@ -18,7 +18,7 @@
   "require": {
     "php": ">=8.3",
     "nette/di": "^3.2.9",
-    "contributte/psr7-http-message": "^0.11.1"
+    "contributte/psr7-http-message": "^0.11.1 || ^0.12.0"
   },
   "require-dev": {
     "nette/application": "^3.2.13",
