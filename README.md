@@ -2,7 +2,7 @@
 
 <p align=center>
   <a href="https://github.com/contributte/middlewares/actions"><img src="https://badgen.net/github/checks/contributte/middlewares/master?middlewares=300"></a>
-  <a href="https://coveralls.io/r/contributte/middlewares"><img src="https://badgen.net/coveralls/c/github/contributte/middlewares?middlewares=300"></a>
+  <a href="https://codecov.io/gh/contributte/middlewares"><img src="https://badgen.net/codecov/c/github/contributte/middlewares"></a>
   <a href="https://packagist.org/packages/contributte/middlewares"><img src="https://badgen.net/packagist/dm/contributte/middlewares"></a>
   <a href="https://packagist.org/packages/contributte/middlewares"><img src="https://badgen.net/packagist/v/contributte/middlewares"></a>
 </p>
